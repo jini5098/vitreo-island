@@ -1,0 +1,70 @@
+name: Build Vitreo Island APK
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vitreo-island-release
+  cancel-in-progress: false
+
+jobs:
+  build-release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '8.11.1'
+      - name: Install Android SDK packages
+        run: |
+          SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER=$(command -v sdkmanager); fi
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" 'platforms;android-35' 'build-tools;35.0.0' 'platform-tools'
+      - name: Build release APK (Vitreo + Dynamic Island engine)
+        run: bash gradlew --no-daemon --console=plain :app:assembleRelease
+      - name: Prepare release asset
+        id: prep
+        run: |
+          VERSION=$(grep '^VERSION_NAME=' version.properties | cut -d= -f2)
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/Vitreo-Island-${VERSION}.apk"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          ls -la dist
+          sha256sum dist/*.apk
+      - name: Check APK permissions and metadata
+        run: |
+          AAPT2="$ANDROID_SDK_ROOT/build-tools/35.0.0/aapt2"
+          "$AAPT2" dump badging app/build/outputs/apk/release/app-release.apk | grep -E "^(package:|application-label:)" || true
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: vitreo-island-apk
+          path: dist/*.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.prep.outputs.version }}
+        run: |
+          TAG="v${VERSION}"
+          APK="dist/Vitreo-Island-${VERSION}.apk"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" --title "Vitreo Island ${VERSION} (Vitreo + Dynamic Island)" --notes-file RELEASE_NOTES.md
+          fi
