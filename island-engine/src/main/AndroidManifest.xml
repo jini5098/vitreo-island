@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Dynamic Island engine, adapted from ajitpal/dynamic-island-android (MIT, Copyright (c) 2026 Ajit Kumar Pal).
+  Merged into Vitreo Launcher as a library module for the single-APK "Vitreo + Dynamic Island" build.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+
+    <permission
+        android:name="com.ajit.dynamicisland.permission.MODULE_API"
+        android:description="@string/perm_module_desc"
+        android:knownCerts="@array/approved_module_certs"
+        android:label="@string/perm_module_label"
+        android:protectionLevel="signature|knownSigner" />
+    <permission
+        android:name="com.ajit.dynamicisland.permission.HOST"
+        android:label="@string/perm_host_label"
+        android:description="@string/perm_host_desc"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.ajit.dynamicisland.permission.HOST" />
+
+    <queries>
+        <intent>
+            <action android:name="com.ajit.dynamicisland.action.MODULE" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <provider android:authorities="com.ajit.dynamicisland.module.updater.catalog" />
+        <intent>
+            <action android:name="android.intent.action.DELETE" />
+            <data android:scheme="package" />
+        </intent>
+    </queries>
+
+    <application>
+        <!-- Opened from Vitreo's Settings → Dynamic Island (same app), not a separate launcher icon. -->
+        <activity
+            android:name="com.ajit.dynamicisland.MainActivity"
+            android:exported="false"
+            android:label="Vitreo Dynamic Island"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.Island" />
+
+        <activity
+            android:name="com.ajit.dynamicisland.OnboardingActivity"
+            android:exported="false"
+            android:label="Set up Dynamic Island"
+            android:theme="@style/Theme.Island" />
+
+        <activity
+            android:name="com.ajit.dynamicisland.PageActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Island" />
+
+        <activity
+            android:name="com.ajit.dynamicisland.ModulesActivity"
+            android:exported="false"
+            android:label="Modules"
+            android:theme="@style/Theme.Island" />
+
+        <activity
+            android:name="com.ajit.dynamicisland.InboxActivity"
+            android:exported="false"
+            android:label="Inbox"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Island"
+            android:excludeFromRecents="false" />
+
+        <service
+            android:name="com.ajit.dynamicisland.service.IslandToggleTile"
+            android:exported="true"
+            android:icon="@drawable/ic_tab_island"
+            android:label="Vitreo Dynamic Island"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+        </service>
+
+        <service
+            android:name="com.ajit.dynamicisland.service.IslandAccessibilityService"
+            android:exported="true"
+            android:label="Vitreo Dynamic Island"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_config" />
+        </service>
+
+        <service
+            android:name="com.ajit.dynamicisland.service.IslandNotificationListener"
+            android:exported="true"
+            android:label="Vitreo Dynamic Island"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>
